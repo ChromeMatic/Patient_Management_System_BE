@@ -15,8 +15,9 @@ from users.users_services import get_user_by_usernme
 
 load_dotenv()
 
-if not os.environ["EMAIL_API"]:
-    raise EnvironmentError("Email api key is missing")
+test_email_api = os.environ.get("EMAIL_API")
+if not test_email_api:
+    raise RuntimeError("EMAIL_API environment variable is required")
 
 algorithm = os.getenv("ALGORITHM")
 email_api = os.getenv("EMAIL_API")

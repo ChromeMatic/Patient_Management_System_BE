@@ -15,4 +15,4 @@ alembic upgrade head
 
 echo "Starting Backend Service..."
 
-exec gunicorn main:app -w 2 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 --timeout 60
+exec gunicorn main:app -w 12 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 --timeout 35

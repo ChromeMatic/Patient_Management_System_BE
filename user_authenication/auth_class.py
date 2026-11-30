@@ -28,3 +28,14 @@ class AccessToken(BaseModel):
     last_name:str
     access_token:str
     token_type:str
+
+class RestPassword(BaseModel):
+    reset_Id:str
+    user_id:str
+    reset_code:str
+    is_expried:Optional[bool] = False
+    created_at:Optional[str]
+
+class RestPasswordInsert(BaseModel):
+    user_id:str
+    emailAdress:str

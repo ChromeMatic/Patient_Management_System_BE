@@ -1,21 +1,39 @@
 import os
 import jwt
+import resend
+import secrets
+from pwdlib import PasswordHash
 from dotenv import load_dotenv
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 from modals.db_modals import Users
-from user_authenication.auth_class import EditUser
-from pwdlib import PasswordHash
+from user_authenication.auth_class import EditUser, RestPasswordInsert
+from users.users_services import get_user_by_usernme
+
 
 load_dotenv()
 
+if not os.environ["EMAIL_API"]:
+    raise EnvironmentError("Email api key is missing")
+
 algorithm = os.getenv("ALGORITHM")
+email_api = os.getenv("EMAIL_API")
+email_from = os.getenv("FROM_EMAIL")
+email_template = os.getenv("RESET_TEMPLATE")
 secret_key = os.getenv("SECRET_KEY")
 minutes = float(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES"))
 hash_slat = os.getenv("SALT")
 password_hash = PasswordHash.recommended()
+
+# Generate email reset code
+def generate_reset_code(lenght:int =7) -> str:
+    if lenght < 5:
+        raise ValueError("length must be at least 5")
+    upper_bound = 10**lenght
+    return f"{secrets.randbelow(upper_bound):0{lenght}}"
+
 
 # This function is responsible for password hashing
 def get_password_hashed(plain_password:str):
@@ -114,6 +132,51 @@ def   authenticate_user(db:Session, username:str, password:str):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=f"Please check user cred: {err}"
+        )
+
+
+async def send_reset_Password_code(db:Session,value:RestPasswordInsert):
+    resend.api_key = email_api
+    try:
+
+        user = get_user_by_usernme(db=db,usernaame=value.emailAdress)
+
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found"
+            )
+        else:
+
+            params: resend.Emails.SendParams = {
+                    "from":f"{email_from}",
+                    "to":f"{value.emailAdress}",
+                    "subject":"Password Reset Request",
+                    "template":{
+                        "id":email_template,
+                        "variables":{
+                            "RESET_CODE":generate_reset_code(7),
+                            "username": value.emailAdress,
+                            "year":datetime.now().strftime("%Y"),
+                            "exp_time":"8 minutes"
+                    }
+                }
+            }
+
+            result = await resend.Emails.send_async(params=params)
+            email_Id = result.get("id") if isinstance(result, dict) else getattr(result, "id", None)
+
+            if not email_Id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Reset email fails to send."
+                )
+            return "Rset code sent to your email."
+
+    except Exception as err:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+             detail=f"Error: {err}"
         )
 
 

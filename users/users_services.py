@@ -1,9 +1,8 @@
 from users.users_class import Insert_user_info,Edit_user_info
-from modals.db_modals import Users,UserRole, userRole
-from user_authenication.auth_service import get_password_hashed
-from sqlalchemy import func
+from modals.db_modals import Users, userRole
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
+from user_authenication.security import get_password_hashed
 
 # This function gets all patients from Database
 def get_all_users(db:Session,limit:int,offset:int):

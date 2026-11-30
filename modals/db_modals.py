@@ -316,3 +316,23 @@ class Status_Table(Base):
         nullable=False,
         server_default=func.now()
     )
+
+
+class Rest_Password_table(Base):
+    __tablename__ = "reset_table"
+
+    reset_Id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        nullable=False,
+        server_default=text("gen_random_uuid()")
+    )
+    user_id = Column(UUID,ForeignKey("users.id"),nullable=False)
+    reset_code = Column(String,nullable=False,unique=True)
+    is_expried = Column(Boolean,nullable=False,default=False)
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now()
+    )
